@@ -34,13 +34,37 @@ class Reseau:
         self.strat = strat
 
     def valider_reseau(self) -> bool:
-        # TODO
-        return False
+        if self.noeud_entree not in self.noeuds:
+            return False
+
+        visites = set()
+        a_visiter = [self.noeud_entree]
+
+        while a_visiter:
+            noeud = a_visiter.pop()
+
+            if noeud not in visites:
+                visites.add(noeud)
+
+                for n1, n2 in self.arcs:
+                    if n1 == noeud and n2 not in visites:
+                        a_visiter.append(n2)
+                    elif n2 == noeud and n1 not in visites:
+                        a_visiter.append(n1)
+
+        return len(visites) == len(self.noeuds)
 
     def valider_distribution(self, t: Terrain) -> bool:
-        # TODO
-        return False
+        if not self.valider_reseau():
+            return False
 
+        positions_noeuds = set(self.noeuds.values())
+
+        for client in t.get_clients():
+            if client not in positions_noeuds:
+                return False
+
+        return True
     def configurer(self, t: Terrain):
         self.noeud_entree, self.noeuds, self.arcs  = self.strat.configurer(t)
 
