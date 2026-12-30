@@ -7,8 +7,11 @@ from Terrain import Terrain, Case
 class TestTerrain(unittest.TestCase):
 
     def test_chargement(self):
-        # TODO
-        self.fail()
+        t = Terrain()
+        t.charger("terrains/t1.txt") 
+        self.assertGreater(t.largeur, 0)
+        self.assertGreater(t.hauteur, 0)
+        self.assertIsNotNone(t.get_entree())
 
     def test_get_entree(self):
         t = Terrain()
