@@ -1,18 +1,55 @@
 from collections import deque
 from Terrain import Terrain, Case
+from collections import deque
 
 class StrategieReseau:
     def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
         return -1, {}, []
 
-class StrategieReseauManuelle(StrategieReseau):
-    def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
-        # TODO
-        return -1, {}, []
 
 class StrategieReseauAuto(StrategieReseau):
+
+    def trouver_chemin(self, t: Terrain, depart: tuple[int, int], arrivee: tuple[int, int]):
+        file = deque([depart])
+        parents = {depart: None}
+
+        while file:
+            position = file.popleft()
+
+            if position == arrivee:
+                chemin = []
+                while position is not None:
+                    chemin.append(position)
+                    position = parents[position]
+                return chemin[::-1]
+
+            ligne, colonne = position
+
+            voisins = [
+                (ligne - 1, colonne),
+                (ligne + 1, colonne),
+                (ligne, colonne - 1),
+                (ligne, colonne + 1)
+            ]
+
+            for voisin in voisins:
+                i, j = voisin
+
+                if not (0 <= i < t.hauteur and 0 <= j < t.largeur):
+                    continue
+
+                if t.cases[i][j] == Case.OBSTACLE:
+                    continue
+
+                if voisin not in parents:
+                    parents[voisin] = position
+                    file.append(voisin)
+
+        return []
+
     def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
         entree = t.get_entree()
+
         hauteur = t.hauteur if t.hauteur else len(t.cases)
         largeur = t.largeur if t.largeur else (len(t.cases[0]) if hauteur else 0)
         if entree is None or hauteur == 0 or largeur == 0:
@@ -68,5 +105,6 @@ class StrategieReseauAuto(StrategieReseau):
                     arcs.append((a, b))
             for coord in chemin:
                 cibles.discard(coord)
+
 
         return 0, noeuds, arcs

@@ -33,6 +33,7 @@ class Reseau:
         self.strat = strat
 
     def valider_reseau(self) -> bool:
+
         if not self.noeuds or self.noeud_entree not in self.noeuds:
             return False
 
@@ -56,19 +57,25 @@ class Reseau:
     def valider_distribution(self, t: Terrain) -> bool:
         if not self.valider_reseau():
             return False
-        entree = t.get_entree()
-        if entree is None or self.noeuds.get(self.noeud_entree) != entree:
-            return False
-        coords_reseau = set(self.noeuds.values())
-        return all(client in coords_reseau for client in t.get_clients())
+ 
 
+
+        positions_noeuds = set(self.noeuds.values())
+
+        for client in t.get_clients():
+            if client not in positions_noeuds:
+                return False
+
+        return True
     def configurer(self, t: Terrain):
         self.noeud_entree, self.noeuds, self.arcs = self.strat.configurer(t)
 
     def afficher(self) -> None:
+
         print("Entrée :", self.noeud_entree)
         print("Nœuds :", self.noeuds)
         print("Arcs :", self.arcs)
+
 
     def afficher_avec_terrain(self, t: Terrain) -> None:
         for ligne, l in enumerate(t.cases):
