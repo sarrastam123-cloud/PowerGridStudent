@@ -1,4 +1,4 @@
-
+from collections import deque
 from Terrain import Terrain, Case
 from collections import deque
 
@@ -49,118 +49,62 @@ class StrategieReseauAuto(StrategieReseau):
 
     def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
         entree = t.get_entree()
-        clients = t.get_clients()
 
-        if entree == (-1, -1):
+        hauteur = t.hauteur if t.hauteur else len(t.cases)
+        largeur = t.largeur if t.largeur else (len(t.cases[0]) if hauteur else 0)
+        if entree is None or hauteur == 0 or largeur == 0:
             return -1, {}, []
-    
-        positions = [entree]
+
+        clients = set(t.get_clients())
+        cibles = set(clients)
         noeuds = {0: entree}
+        coord_to_id = {entree: 0}
         arcs = []
+        next_id = 1
 
-        for client in clients:
-            chemin = self.trouver_chemin(t, entree, client)
-
-            if not chemin:
-                return -1, {}, []
-            for position in chemin:
-                if position not in positions:
-                    nouvel_id = len(positions)
-                    positions.append(position)
-                    noeuds[nouvel_id] = position
-
-            for i in range(len(chemin) - 1):
-                id1 = positions.index(chemin[i])
-                id2 = positions.index(chemin[i + 1])
-
-                arc = tuple(sorted((id1, id2)))
-
-                if arc not in arcs:
-                    arcs.append(arc)
-
-        return 0, noeuds, arcs
-class StrategieReseauManuelle(StrategieReseau):
-    def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
-        noeuds = {0: t.get_entree()}
-        arcs = []
-        print("Configuration manuelle du réseau")
-        t.afficher()
-        print("L'entrée est le premier noeud : 0")
-        print("Positions des clients :", t.get_clients())
-
-        while True:
-            print("\nRéseau actuel :")
-            print("Noeuds :", noeuds)
-            print("Liaisons :", arcs)
-            t.afficher()
-            print("\nNoeuds actuels :", noeuds)
-            saisie = input("Ajouter un noeud (ligne colonne) ou 'fin' : ")
-
-            if saisie.lower() == "fin":
-                break
-
-            try:
-                ligne, colonne = map(int, saisie.split())
-            except ValueError:
-                print("Saisie invalide. Exemple attendu : 2 10")
-                continue
-
-            if not (0 <= ligne < t.hauteur and 0 <= colonne < t.largeur):
-                print("Ces coordonnées sont en dehors du terrain.")
-                continue
-
-            if (ligne, colonne) in noeuds.values():
-                print("Un noeud existe déjà à cet endroit.")
-                continue
-
-            nouvel_id = max(noeuds) + 1
-            noeuds[nouvel_id] = (ligne, colonne)
-
-            print("Noeud ajouté :", nouvel_id)
-            print("Noeuds disponibles pour une liaison :")
-            
-
-            for identifiant, position in noeuds.items():
-                if identifiant != nouvel_id:
-                    print(f"{identifiant} : {position}")
-
-            while True:
-                saisie_liaison = input(
-                    "Identifiant du noeud à relier (ou 'fin' pour terminer) : "
-                )
-
-                if saisie_liaison.lower() == "fin":
+        def bfs(depart, a_atteindre):
+            parent = {depart: None}
+            file = deque([depart])
+            atteint = None
+            while file:
+                r, c = file.popleft()
+                if (r, c) in a_atteindre:
+                    atteint = (r, c)
                     break
+                for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+                    nr, nc = r + dr, c + dc
+                    if 0 <= nr < hauteur and 0 <= nc < largeur and (nr, nc) not in parent:
+                        parent[(nr, nc)] = (r, c)
+                        file.append((nr, nc))
+            if atteint is None:
+                return []
+            chemin = []
+            cur = atteint
+            while cur is not None:
+                chemin.append(cur)
+                cur = parent[cur]
+            chemin.reverse()
+            return chemin
 
-                try:
-                    id_voisin = int(saisie_liaison)
-                except ValueError:
-                    print("Saisis un identifiant valide.")
-                    continue
+        while cibles:
+            chemin = bfs(entree, cibles)
+            if not chemin:
+                break
+            for i in range(len(chemin) - 1):
+                u, v = chemin[i], chemin[i + 1]
+                if u not in coord_to_id:
+                    coord_to_id[u] = next_id
+                    noeuds[next_id] = u
+                    next_id += 1
+                if v not in coord_to_id:
+                    coord_to_id[v] = next_id
+                    noeuds[next_id] = v
+                    next_id += 1
+                a, b = sorted((coord_to_id[u], coord_to_id[v]))
+                if (a, b) not in arcs:
+                    arcs.append((a, b))
+            for coord in chemin:
+                cibles.discard(coord)
 
-                if id_voisin not in noeuds or id_voisin == nouvel_id:
-                    print("Ce noeud n'existe pas.")
-                    continue
-
-                position_voisin = noeuds[id_voisin]
-                distance = (
-                    abs(position_voisin[0] - ligne)
-                    + abs(position_voisin[1] - colonne)
-                )
-
-                if distance != 1:
-                    print("Les deux noeuds doivent être sur des cases voisines.")
-                    continue
-
-                arc = tuple(sorted((nouvel_id, id_voisin)))
-
-                if arc not in arcs:
-                    arcs.append(arc)
-                    print("Liaison ajoutée :", arc)
-                else:
-                    print("Cette liaison existe déjà.")
 
         return 0, noeuds, arcs
-    
-
-

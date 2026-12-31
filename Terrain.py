@@ -54,11 +54,12 @@ class Terrain:
         return clients
 
     def get_entree(self) -> tuple[int, int]:
-        for i, ligne in enumerate(self.cases):
-            for j, case in enumerate(ligne):
-                if case == Case.ENTREE:
+
+        for i, l in enumerate(self.cases):
+            for j, c in enumerate(l):
+                if c == Case.ENTREE:
                     return (i, j)
-        return (-1, -1)
+        return None
 
     def afficher(self):
         for l in self.cases:
